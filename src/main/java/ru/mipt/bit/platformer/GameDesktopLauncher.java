@@ -2,6 +2,7 @@ package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -11,8 +12,11 @@ import ru.mipt.bit.platformer.ai.RandomTankSpawner;
 import ru.mipt.bit.platformer.command.GameCommand;
 import ru.mipt.bit.platformer.command.MoveTankCommand;
 import ru.mipt.bit.platformer.command.TankMoveService;
+import ru.mipt.bit.platformer.command.ToggleHealthBarsCommand;
 import ru.mipt.bit.platformer.graphics.GameFieldGraphics;
+import ru.mipt.bit.platformer.graphics.HealthBarTankGraphicsDecorator;
 import ru.mipt.bit.platformer.graphics.TankGraphics;
+import ru.mipt.bit.platformer.graphics.TankGraphicsView;
 import ru.mipt.bit.platformer.graphics.TreeObstacleGraphics;
 import ru.mipt.bit.platformer.input.GdxKeyState;
 import ru.mipt.bit.platformer.input.KeyboardButtonHandler;
@@ -25,6 +29,7 @@ import ru.mipt.bit.platformer.model.Direction;
 import ru.mipt.bit.platformer.model.GameField;
 import ru.mipt.bit.platformer.model.Tank;
 import ru.mipt.bit.platformer.model.TreeObstacle;
+import ru.mipt.bit.platformer.ui.HealthBarsVisibility;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,17 +55,20 @@ public class GameDesktopLauncher implements ApplicationListener {
     private Tank playerTank;
     private List<Tank> enemyTanks;
     private List<Tank> allTanks;
-    private List<TankGraphics> tankGraphicsList;
+    private List<TankGraphicsView> tankGraphicsList;
     private List<TreeObstacleGraphics> treeObstacleGraphicsList;
     private KeyboardButtonHandler<Direction> keyboardButtonHandler;
     private TankMoveService tankMoveService;
     private EnemyTankAi enemyTankAi;
     private Random random;
+    private HealthBarsVisibility healthBarsVisibility;
+    private boolean healthToggleKeyPressed;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
         random = new Random();
+        healthBarsVisibility = new HealthBarsVisibility();
         LevelLayout levelLayout = createLevelLayout();
         gameFieldModel = new GameField(levelLayout.width(), levelLayout.height(), levelLayout.treeObstacles());
         gameFieldGraphics = new GameFieldGraphics(batch);
@@ -76,7 +84,8 @@ public class GameDesktopLauncher implements ApplicationListener {
         allTanks.addAll(enemyTanks);
         tankGraphicsList = new ArrayList<>();
         for (Tank tank : allTanks) {
-            tankGraphicsList.add(new TankGraphics(tank));
+            TankGraphicsView tankGraphics = new TankGraphics(tank);
+            tankGraphicsList.add(new HealthBarTankGraphicsDecorator(tankGraphics, tank, healthBarsVisibility));
         }
         keyboardButtonHandler = new KeyboardButtonHandler<>(new GdxKeyState());
         for (Direction direction : Direction.values()) {
@@ -110,7 +119,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch.begin();
 
         // render tanks
-        for (TankGraphics tankGraphics : tankGraphicsList) {
+        for (TankGraphicsView tankGraphics : tankGraphicsList) {
             tankGraphics.render(batch, gameFieldGraphics.tileMovement());
         }
 
@@ -144,7 +153,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         for (TreeObstacleGraphics treeObstacleGraphics : treeObstacleGraphicsList) {
             treeObstacleGraphics.dispose();
         }
-        for (TankGraphics tankGraphics : tankGraphicsList) {
+        for (TankGraphicsView tankGraphics : tankGraphicsList) {
             tankGraphics.dispose();
         }
         gameFieldGraphics.dispose();
@@ -155,6 +164,11 @@ public class GameDesktopLauncher implements ApplicationListener {
         List<GameCommand> commands = new ArrayList<>();
         keyboardButtonHandler.findPressedAction()
                 .ifPresent(direction -> commands.add(new MoveTankCommand(tankMoveService, playerTank, direction)));
+        boolean isHealthTogglePressedNow = Gdx.input.isKeyPressed(Input.Keys.L);
+        if (isHealthTogglePressedNow && !healthToggleKeyPressed) {
+            commands.add(new ToggleHealthBarsCommand(healthBarsVisibility));
+        }
+        healthToggleKeyPressed = isHealthTogglePressedNow;
         commands.addAll(enemyTankAi.createCommands(enemyTanks, tankMoveService));
         return commands;
     }
