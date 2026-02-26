@@ -12,41 +12,53 @@ import ru.mipt.bit.platformer.graphics.TankGraphics;
 import ru.mipt.bit.platformer.graphics.TreeObstacleGraphics;
 import ru.mipt.bit.platformer.input.GdxKeyState;
 import ru.mipt.bit.platformer.input.KeyboardButtonHandler;
+import ru.mipt.bit.platformer.level.FileLevelLayoutFactory;
+import ru.mipt.bit.platformer.level.LevelLayout;
+import ru.mipt.bit.platformer.level.LevelLayoutFactory;
+import ru.mipt.bit.platformer.level.RandomLevelLayoutFactory;
+import ru.mipt.bit.platformer.level.TextLevelLayoutParser;
 import ru.mipt.bit.platformer.model.Direction;
 import ru.mipt.bit.platformer.model.GameField;
 import ru.mipt.bit.platformer.model.MovementEnvironment;
 import ru.mipt.bit.platformer.model.Tank;
 import ru.mipt.bit.platformer.model.TreeObstacle;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
 public class GameDesktopLauncher implements ApplicationListener {
 
     private static final float MOVEMENT_SPEED = 0.4f;
-    private static final int LEVEL_WIDTH = 10;
-    private static final int LEVEL_HEIGHT = 8;
-    private static final GridPoint2 INITIAL_PLAYER_COORDINATES = new GridPoint2(1, 1);
-    private static final GridPoint2 TREE_COORDINATES = new GridPoint2(1, 3);
+    private static final int DEFAULT_LEVEL_WIDTH = 10;
+    private static final int DEFAULT_LEVEL_HEIGHT = 8;
+    private static final int RANDOM_TREES_COUNT = 10;
+    private static final String LEVEL_MODE_FILE = "file";
+    private static final String LEVEL_MODE_RANDOM = "random";
+    private static final String LEVEL_MODE_PROPERTY = "level.mode";
+    private static final String LEVEL_FILE_RESOURCE = "levels/level-4.txt";
 
     private Batch batch;
     private MovementEnvironment movementEnvironment;
     private GameFieldGraphics gameFieldGraphics;
     private Tank playerTank;
     private TankGraphics playerTankGraphics;
-    private TreeObstacle treeObstacle;
-    private TreeObstacleGraphics treeObstacleGraphics;
+    private List<TreeObstacleGraphics> treeObstacleGraphicsList;
     private KeyboardButtonHandler<Direction> keyboardButtonHandler;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        treeObstacle = new TreeObstacle(TREE_COORDINATES);
-        movementEnvironment = new GameField(LEVEL_WIDTH, LEVEL_HEIGHT, List.of(treeObstacle));
+        LevelLayout levelLayout = createLevelLayout();
+        movementEnvironment = new GameField(levelLayout.width(), levelLayout.height(), levelLayout.treeObstacles());
         gameFieldGraphics = new GameFieldGraphics(batch);
-        treeObstacleGraphics = new TreeObstacleGraphics(gameFieldGraphics.groundLayer(), treeObstacle);
-        playerTank = new Tank(INITIAL_PLAYER_COORDINATES);
+        treeObstacleGraphicsList = new ArrayList<>();
+        for (TreeObstacle treeObstacle : levelLayout.treeObstacles()) {
+            treeObstacleGraphicsList.add(new TreeObstacleGraphics(gameFieldGraphics.groundLayer(), treeObstacle));
+        }
+        playerTank = new Tank(levelLayout.playerStartCoordinates());
         playerTankGraphics = new TankGraphics(playerTank);
         keyboardButtonHandler = new KeyboardButtonHandler<>(new GdxKeyState());
         for (Direction direction : Direction.values()) {
@@ -77,7 +89,9 @@ public class GameDesktopLauncher implements ApplicationListener {
         playerTankGraphics.render(batch, gameFieldGraphics.tileMovement());
 
         // render tree obstacle
-        treeObstacleGraphics.render(batch);
+        for (TreeObstacleGraphics treeObstacleGraphics : treeObstacleGraphicsList) {
+            treeObstacleGraphics.render(batch);
+        }
 
         // submit all drawing requests
         batch.end();
@@ -101,10 +115,28 @@ public class GameDesktopLauncher implements ApplicationListener {
     @Override
     public void dispose() {
         // dispose of all the native resources (classes which implement com.badlogic.gdx.utils.Disposable)
-        treeObstacleGraphics.dispose();
+        for (TreeObstacleGraphics treeObstacleGraphics : treeObstacleGraphicsList) {
+            treeObstacleGraphics.dispose();
+        }
         playerTankGraphics.dispose();
         gameFieldGraphics.dispose();
         batch.dispose();
+    }
+
+    private LevelLayout createLevelLayout() {
+        String levelMode = System.getProperty(LEVEL_MODE_PROPERTY, LEVEL_MODE_FILE);
+        LevelLayoutFactory factory;
+        if (LEVEL_MODE_RANDOM.equalsIgnoreCase(levelMode)) {
+            factory = new RandomLevelLayoutFactory(
+                    DEFAULT_LEVEL_WIDTH,
+                    DEFAULT_LEVEL_HEIGHT,
+                    RANDOM_TREES_COUNT,
+                    new Random()
+            );
+        } else {
+            factory = new FileLevelLayoutFactory(LEVEL_FILE_RESOURCE, new TextLevelLayoutParser());
+        }
+        return factory.createLevelLayout();
     }
 
     public static void main(String[] args) {
