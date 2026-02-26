@@ -68,6 +68,9 @@ public class GameWorld {
     }
 
     public void shoot(Tank shooter) {
+        if (!shooter.tryConsumeShot()) {
+            return;
+        }
         GridPoint2 spawnCell = shooter.direction().next(shooter.coordinates());
         if (!gameField.isInside(spawnCell)) {
             return;

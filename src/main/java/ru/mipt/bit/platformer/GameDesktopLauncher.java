@@ -55,8 +55,6 @@ public class GameDesktopLauncher implements ApplicationListener {
     private EnemyTankAi enemyTankAi;
     private Random random;
     private HealthBarsVisibility healthBarsVisibility;
-    private boolean healthToggleKeyPressed;
-    private boolean shootKeyPressed;
 
     @Override
     public void create() {
@@ -132,16 +130,12 @@ public class GameDesktopLauncher implements ApplicationListener {
         List<GameCommand> commands = new ArrayList<>();
         keyboardButtonHandler.findPressedAction()
                 .ifPresent(direction -> commands.add(new MoveTankCommand(tankMoveService, gameWorld.playerTank(), direction)));
-        boolean isShootPressedNow = Gdx.input.isKeyPressed(Input.Keys.SPACE);
-        if (isShootPressedNow && !shootKeyPressed) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             commands.add(new ShootTankCommand(gameWorld, gameWorld.playerTank()));
         }
-        shootKeyPressed = isShootPressedNow;
-        boolean isHealthTogglePressedNow = Gdx.input.isKeyPressed(Input.Keys.L);
-        if (isHealthTogglePressedNow && !healthToggleKeyPressed) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
             commands.add(new ToggleHealthBarsCommand(healthBarsVisibility));
         }
-        healthToggleKeyPressed = isHealthTogglePressedNow;
         commands.addAll(enemyTankAi.createCommands(gameWorld.enemyTanks(), tankMoveService, gameWorld));
         return commands;
     }

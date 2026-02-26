@@ -7,6 +7,7 @@ import static ru.mipt.bit.platformer.util.GdxGameUtils.continueProgress;
 
 public class Tank {
     private static final int DEFAULT_HEALTH = 100;
+    private static final float SHOOT_COOLDOWN_SECONDS = 0.35f;
 
     private final GridPoint2 coordinates;
     private final GridPoint2 destinationCoordinates;
@@ -14,6 +15,7 @@ public class Tank {
     private int health;
 
     private float movementProgress = 1f;
+    private float shootCooldownRemaining;
     private Direction direction = Direction.RIGHT;
 
     public Tank(GridPoint2 initialCoordinates) {
@@ -73,8 +75,17 @@ public class Tank {
 
     public void update(float deltaTime, float movementSpeed) {
         movementProgress = continueProgress(movementProgress, deltaTime, movementSpeed);
+        shootCooldownRemaining = Math.max(0f, shootCooldownRemaining - Math.max(0f, deltaTime));
         if (isEqual(movementProgress, 1f)) {
             coordinates.set(destinationCoordinates);
         }
+    }
+
+    public boolean tryConsumeShot() {
+        if (shootCooldownRemaining > 0f) {
+            return false;
+        }
+        shootCooldownRemaining = SHOOT_COOLDOWN_SECONDS;
+        return true;
     }
 }

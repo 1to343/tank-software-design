@@ -47,4 +47,21 @@ public class GameWorldCombatTest {
         assertEquals(0, world.enemyTanks().size());
         assertEquals(1, world.allTanks().size());
     }
+
+    @Test
+    public void shootingHasCooldown() {
+        GameField field = new GameField(10, 8, List.of());
+        Tank player = new Tank(new GridPoint2(1, 1));
+        GameWorld world = new GameWorld(field, player, List.of());
+
+        world.shoot(player);
+        world.shoot(player);
+
+        assertEquals(1, world.bullets().size());
+
+        world.tick(0.4f, 1f);
+        world.shoot(player);
+
+        assertEquals(2, world.bullets().size());
+    }
 }
