@@ -6,7 +6,11 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.ai.EnemyTankAi;
+import ru.mipt.bit.platformer.ai.RandomTankSpawner;
+import ru.mipt.bit.platformer.command.GameCommand;
+import ru.mipt.bit.platformer.command.MoveTankCommand;
+import ru.mipt.bit.platformer.command.TankMoveService;
 import ru.mipt.bit.platformer.graphics.GameFieldGraphics;
 import ru.mipt.bit.platformer.graphics.TankGraphics;
 import ru.mipt.bit.platformer.graphics.TreeObstacleGraphics;
@@ -19,7 +23,6 @@ import ru.mipt.bit.platformer.level.RandomLevelLayoutFactory;
 import ru.mipt.bit.platformer.level.TextLevelLayoutParser;
 import ru.mipt.bit.platformer.model.Direction;
 import ru.mipt.bit.platformer.model.GameField;
-import ru.mipt.bit.platformer.model.MovementEnvironment;
 import ru.mipt.bit.platformer.model.Tank;
 import ru.mipt.bit.platformer.model.TreeObstacle;
 
@@ -35,35 +38,52 @@ public class GameDesktopLauncher implements ApplicationListener {
     private static final int DEFAULT_LEVEL_WIDTH = 10;
     private static final int DEFAULT_LEVEL_HEIGHT = 8;
     private static final int RANDOM_TREES_COUNT = 10;
+    private static final int RANDOM_ENEMY_TANKS_COUNT = 3;
     private static final String LEVEL_MODE_FILE = "file";
     private static final String LEVEL_MODE_RANDOM = "random";
     private static final String LEVEL_MODE_PROPERTY = "level.mode";
     private static final String LEVEL_FILE_RESOURCE = "levels/level-4.txt";
 
     private Batch batch;
-    private MovementEnvironment movementEnvironment;
+    private GameField gameFieldModel;
     private GameFieldGraphics gameFieldGraphics;
     private Tank playerTank;
-    private TankGraphics playerTankGraphics;
+    private List<Tank> enemyTanks;
+    private List<Tank> allTanks;
+    private List<TankGraphics> tankGraphicsList;
     private List<TreeObstacleGraphics> treeObstacleGraphicsList;
     private KeyboardButtonHandler<Direction> keyboardButtonHandler;
+    private TankMoveService tankMoveService;
+    private EnemyTankAi enemyTankAi;
+    private Random random;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
+        random = new Random();
         LevelLayout levelLayout = createLevelLayout();
-        movementEnvironment = new GameField(levelLayout.width(), levelLayout.height(), levelLayout.treeObstacles());
+        gameFieldModel = new GameField(levelLayout.width(), levelLayout.height(), levelLayout.treeObstacles());
         gameFieldGraphics = new GameFieldGraphics(batch);
         treeObstacleGraphicsList = new ArrayList<>();
         for (TreeObstacle treeObstacle : levelLayout.treeObstacles()) {
             treeObstacleGraphicsList.add(new TreeObstacleGraphics(gameFieldGraphics.groundLayer(), treeObstacle));
         }
         playerTank = new Tank(levelLayout.playerStartCoordinates());
-        playerTankGraphics = new TankGraphics(playerTank);
+        enemyTanks = new RandomTankSpawner(random)
+                .spawnEnemies(gameFieldModel, levelLayout.playerStartCoordinates(), RANDOM_ENEMY_TANKS_COUNT);
+        allTanks = new ArrayList<>();
+        allTanks.add(playerTank);
+        allTanks.addAll(enemyTanks);
+        tankGraphicsList = new ArrayList<>();
+        for (Tank tank : allTanks) {
+            tankGraphicsList.add(new TankGraphics(tank));
+        }
         keyboardButtonHandler = new KeyboardButtonHandler<>(new GdxKeyState());
         for (Direction direction : Direction.values()) {
             keyboardButtonHandler.addBinding(direction, direction.keyCodes());
         }
+        tankMoveService = new TankMoveService(gameFieldModel, allTanks);
+        enemyTankAi = new EnemyTankAi(random);
     }
 
     @Override
@@ -75,9 +95,13 @@ public class GameDesktopLauncher implements ApplicationListener {
         // get time passed since the last render
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        keyboardButtonHandler.findPressedAction()
-                .ifPresent(direction -> playerTank.tryStartMove(direction, movementEnvironment));
-        playerTank.update(deltaTime, MOVEMENT_SPEED);
+        List<GameCommand> commands = createCommandsForFrame();
+        for (GameCommand command : commands) {
+            command.execute();
+        }
+        for (Tank tank : allTanks) {
+            tank.update(deltaTime, MOVEMENT_SPEED);
+        }
 
         // render each tile of the level
         gameFieldGraphics.render();
@@ -85,8 +109,10 @@ public class GameDesktopLauncher implements ApplicationListener {
         // start recording all drawing commands
         batch.begin();
 
-        // render player
-        playerTankGraphics.render(batch, gameFieldGraphics.tileMovement());
+        // render tanks
+        for (TankGraphics tankGraphics : tankGraphicsList) {
+            tankGraphics.render(batch, gameFieldGraphics.tileMovement());
+        }
 
         // render tree obstacle
         for (TreeObstacleGraphics treeObstacleGraphics : treeObstacleGraphicsList) {
@@ -118,9 +144,19 @@ public class GameDesktopLauncher implements ApplicationListener {
         for (TreeObstacleGraphics treeObstacleGraphics : treeObstacleGraphicsList) {
             treeObstacleGraphics.dispose();
         }
-        playerTankGraphics.dispose();
+        for (TankGraphics tankGraphics : tankGraphicsList) {
+            tankGraphics.dispose();
+        }
         gameFieldGraphics.dispose();
         batch.dispose();
+    }
+
+    private List<GameCommand> createCommandsForFrame() {
+        List<GameCommand> commands = new ArrayList<>();
+        keyboardButtonHandler.findPressedAction()
+                .ifPresent(direction -> commands.add(new MoveTankCommand(tankMoveService, playerTank, direction)));
+        commands.addAll(enemyTankAi.createCommands(enemyTanks, tankMoveService));
+        return commands;
     }
 
     private LevelLayout createLevelLayout() {
