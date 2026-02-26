@@ -14,8 +14,11 @@ import ru.mipt.bit.platformer.input.GdxKeyState;
 import ru.mipt.bit.platformer.input.KeyboardButtonHandler;
 import ru.mipt.bit.platformer.model.Direction;
 import ru.mipt.bit.platformer.model.GameField;
+import ru.mipt.bit.platformer.model.MovementEnvironment;
 import ru.mipt.bit.platformer.model.Tank;
 import ru.mipt.bit.platformer.model.TreeObstacle;
+
+import java.util.List;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
@@ -28,7 +31,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     private static final GridPoint2 TREE_COORDINATES = new GridPoint2(1, 3);
 
     private Batch batch;
-    private GameField gameFieldModel;
+    private MovementEnvironment movementEnvironment;
     private GameFieldGraphics gameFieldGraphics;
     private Tank playerTank;
     private TankGraphics playerTankGraphics;
@@ -40,7 +43,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     public void create() {
         batch = new SpriteBatch();
         treeObstacle = new TreeObstacle(TREE_COORDINATES);
-        gameFieldModel = new GameField(LEVEL_WIDTH, LEVEL_HEIGHT, treeObstacle);
+        movementEnvironment = new GameField(LEVEL_WIDTH, LEVEL_HEIGHT, List.of(treeObstacle));
         gameFieldGraphics = new GameFieldGraphics(batch);
         treeObstacleGraphics = new TreeObstacleGraphics(gameFieldGraphics.groundLayer(), treeObstacle);
         playerTank = new Tank(INITIAL_PLAYER_COORDINATES);
@@ -61,7 +64,7 @@ public class GameDesktopLauncher implements ApplicationListener {
         float deltaTime = Gdx.graphics.getDeltaTime();
 
         keyboardButtonHandler.findPressedAction()
-                .ifPresent(direction -> playerTank.tryStartMove(direction, gameFieldModel));
+                .ifPresent(direction -> playerTank.tryStartMove(direction, movementEnvironment));
         playerTank.update(deltaTime, MOVEMENT_SPEED);
 
         // render each tile of the level
