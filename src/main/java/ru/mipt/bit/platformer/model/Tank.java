@@ -51,6 +51,14 @@ public class Tank {
         return maxHealth;
     }
 
+    public boolean isAlive() {
+        return health > 0;
+    }
+
+    public void applyDamage(int damage) {
+        health = Math.max(0, health - Math.max(0, damage));
+    }
+
     public void tryStartMove(Direction direction, MovementEnvironment movementEnvironment) {
         if (!isEqual(movementProgress, 1f)) {
             return;
