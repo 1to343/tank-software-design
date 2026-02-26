@@ -25,6 +25,14 @@ public enum Direction {
         return rotation;
     }
 
+    public int deltaX() {
+        return deltaX;
+    }
+
+    public int deltaY() {
+        return deltaY;
+    }
+
     public int[] keyCodes() {
         return keyCodes;
     }
