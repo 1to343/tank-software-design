@@ -33,12 +33,12 @@ public class Tank {
         return direction;
     }
 
-    public void tryStartMove(Direction direction, GameField gameField) {
+    public void tryStartMove(Direction direction, MovementEnvironment movementEnvironment) {
         if (!isEqual(movementProgress, 1f)) {
             return;
         }
         GridPoint2 next = direction.next(coordinates);
-        if (gameField.isInside(next) && !gameField.isBlocked(next)) {
+        if (movementEnvironment.isInside(next) && !movementEnvironment.isBlocked(next)) {
             destinationCoordinates.set(next);
             movementProgress = 0f;
         }

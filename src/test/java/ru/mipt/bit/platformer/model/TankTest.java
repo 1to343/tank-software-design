@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.GridPoint2;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 
 public class TankTest {
@@ -11,7 +13,7 @@ public class TankTest {
 
     @Before
     public void setUp() {
-        gameField = new GameField(10, 8, new TreeObstacle(new GridPoint2(1, 3)));
+        gameField = new GameField(10, 8, List.of(new TreeObstacle(new GridPoint2(1, 3))));
     }
 
     @Test
@@ -54,5 +56,25 @@ public class TankTest {
 
         assertEquals(new GridPoint2(2, 1), tank.coordinates());
         assertEquals(1f, tank.movementProgress(), 0.0001f);
+    }
+
+    @Test
+    public void dependsOnMovementEnvironmentAbstraction() {
+        Tank tank = new Tank(new GridPoint2(1, 1));
+        MovementEnvironment fakeEnvironment = new MovementEnvironment() {
+            @Override
+            public boolean isBlocked(GridPoint2 coordinates) {
+                return false;
+            }
+
+            @Override
+            public boolean isInside(GridPoint2 coordinates) {
+                return true;
+            }
+        };
+
+        tank.tryStartMove(Direction.UP, fakeEnvironment);
+
+        assertEquals(new GridPoint2(1, 2), tank.destinationCoordinates());
     }
 }
