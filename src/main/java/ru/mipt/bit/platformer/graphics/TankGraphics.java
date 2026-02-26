@@ -10,7 +10,7 @@ import ru.mipt.bit.platformer.util.TileMovement;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.createBoundingRectangle;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.drawTextureRegionUnscaled;
 
-public class TankGraphics {
+public class TankGraphics implements TankGraphicsView {
     private final Tank tank;
     private final Texture texture;
     private final TextureRegion graphics;
@@ -23,6 +23,7 @@ public class TankGraphics {
         rectangle = createBoundingRectangle(graphics);
     }
 
+    @Override
     public void render(Batch batch, TileMovement tileMovement) {
         tileMovement.moveRectangleBetweenTileCenters(
                 rectangle,
@@ -32,6 +33,7 @@ public class TankGraphics {
         drawTextureRegionUnscaled(batch, graphics, rectangle, tank.direction().rotation());
     }
 
+    @Override
     public void dispose() {
         texture.dispose();
     }

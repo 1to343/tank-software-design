@@ -6,15 +6,25 @@ import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.continueProgress;
 
 public class Tank {
+    private static final int DEFAULT_HEALTH = 100;
+
     private final GridPoint2 coordinates;
     private final GridPoint2 destinationCoordinates;
+    private final int maxHealth;
+    private int health;
 
     private float movementProgress = 1f;
     private Direction direction = Direction.RIGHT;
 
     public Tank(GridPoint2 initialCoordinates) {
+        this(initialCoordinates, DEFAULT_HEALTH);
+    }
+
+    public Tank(GridPoint2 initialCoordinates, int health) {
         coordinates = new GridPoint2(initialCoordinates);
         destinationCoordinates = new GridPoint2(initialCoordinates);
+        this.maxHealth = health;
+        this.health = health;
     }
 
     public GridPoint2 coordinates() {
@@ -31,6 +41,14 @@ public class Tank {
 
     public Direction direction() {
         return direction;
+    }
+
+    public int health() {
+        return health;
+    }
+
+    public int maxHealth() {
+        return maxHealth;
     }
 
     public void tryStartMove(Direction direction, MovementEnvironment movementEnvironment) {
